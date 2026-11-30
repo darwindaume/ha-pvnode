@@ -27,6 +27,7 @@ from .api import (
     PvnodeAuthError,
     PvnodeConnectionError,
     PvnodeError,
+    PvnodeLocationLimit,
     PvnodeNotFoundError,
     PvnodePlanError,
     PvnodeQuotaExceeded,
@@ -39,6 +40,7 @@ from .const import (
     DEFAULT_BASE_URL,
     DOMAIN,
     FALLBACK_UPDATE_INTERVAL,
+    ISSUE_LOCATION_LIMIT,
     ISSUE_QUOTA_EXHAUSTED,
     LOCAL_REFRESH_INTERVAL,
     MAX_UPDATE_INTERVAL,
@@ -320,15 +322,23 @@ class PvnodeDataUpdateCoordinator(DataUpdateCoordinator[PvnodeData]):
         except (PvnodePlanError, PvnodeNotFoundError) as err:
             raise ConfigEntryError(str(err)) from err
         except PvnodeQuotaExceeded as err:
-            self._async_quota_issue(True, err.reset)
+            self._async_issue(ISSUE_QUOTA_EXHAUSTED, True, err.reset)
             raise UpdateFailed(
                 f"pvnode request quota exhausted: {err}",
+                retry_after=QUOTA_BACKOFF.total_seconds(),
+            ) from err
+        except PvnodeLocationLimit as err:
+            # Temporary like the quota: it passes with the next billing period, the key is fine
+            self._async_issue(ISSUE_LOCATION_LIMIT, True, err.reset)
+            raise UpdateFailed(
+                f"pvnode location limit reached: {err}",
                 retry_after=QUOTA_BACKOFF.total_seconds(),
             ) from err
         except (PvnodeConnectionError, PvnodeError) as err:
             raise UpdateFailed(str(err)) from err
 
-        self._async_quota_issue(False)
+        self._async_issue(ISSUE_QUOTA_EXHAUSTED, False)
+        self._async_issue(ISSUE_LOCATION_LIMIT, False)
 
         indexes = {
             int(row["string_index"])
@@ -401,9 +411,9 @@ class PvnodeDataUpdateCoordinator(DataUpdateCoordinator[PvnodeData]):
     # -- repair issue ------------------------------------------------------
 
     @callback
-    def _async_quota_issue(self, active: bool, reset: str | None = None) -> None:
-        """Raise or clear the repair issue for an exhausted request quota."""
-        issue_id = f"{ISSUE_QUOTA_EXHAUSTED}_{self.entry.entry_id}"
+    def _async_issue(self, key: str, active: bool, reset: str | None = None) -> None:
+        """Raise or clear a repair issue (used-up request quota or location limit)."""
+        issue_id = f"{key}_{self.entry.entry_id}"
         if not active:
             ir.async_delete_issue(self.hass, DOMAIN, issue_id)
             return
@@ -414,10 +424,10 @@ class PvnodeDataUpdateCoordinator(DataUpdateCoordinator[PvnodeData]):
             issue_id,
             is_fixable=False,
             severity=ir.IssueSeverity.WARNING,
-            translation_key=ISSUE_QUOTA_EXHAUSTED,
+            translation_key=key,
             translation_placeholders={
                 "site": self.entry.title,
-                "reset": reset or "the start of next month",
+                "reset": reset or "the end of the billing period",
             },
             learn_more_url="https://pvnode.com",
         )

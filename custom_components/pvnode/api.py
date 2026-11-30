@@ -29,7 +29,7 @@ class PvnodeConnectionError(PvnodeError):
 
 
 class PvnodePlanError(PvnodeError):
-    """The plan does not allow this call (no forecast access, site deactivated)."""
+    """The plan does not allow this call (no forecast access)."""
 
 
 class PvnodeVariabilityUnavailable(PvnodeError):
@@ -44,7 +44,19 @@ class PvnodeNotFoundError(PvnodeError):
 
 
 class PvnodeQuotaExceeded(PvnodeError):
-    """The monthly request quota is used up."""
+    """The request quota of the billing period is used up."""
+
+    def __init__(self, message: str, reset: str | None = None) -> None:
+        """Store the reset timestamp alongside the message."""
+        super().__init__(message)
+        self.reset = reset
+
+
+class PvnodeLocationLimit(PvnodeError):
+    """All locations of the plan are in use this billing period and this site's is new.
+
+    Temporary: new locations are possible again from `reset` (`LocationLimit-Reset`).
+    """
 
     def __init__(self, message: str, reset: str | None = None) -> None:
         """Store the reset timestamp alongside the message."""
@@ -100,18 +112,21 @@ class ForecastResult:
     request_limit: RequestLimit = field(default_factory=RequestLimit)
 
 
-def _classify_403(detail: str) -> PvnodeError:
+def _classify_403(detail: str, location_reset: str | None = None) -> PvnodeError:
     """Map a 403 body to the right error.
 
     pvnode uses 403 for three unrelated situations, and the integration has to react
-    differently to each: a missing variability band is recoverable, a plan without
-    forecast access is not, and a deactivated site needs its own message.
+    differently to each: a missing variability band is recoverable, a used-up location
+    limit passes with the next billing period, and a plan without forecast access does not.
+
+    The location limit is recognised by its `LocationLimit-Reset` header, not by the text,
+    so a reworded message cannot turn it into a reauth.
     """
+    if location_reset:
+        return PvnodeLocationLimit(detail, location_reset)
     lowered = detail.lower()
     if "variability" in lowered:
         return PvnodeVariabilityUnavailable(detail)
-    if "inactive" in lowered or "site limit" in lowered:
-        return PvnodePlanError(detail)
     if "does not include" in lowered:
         return PvnodePlanError(detail)
     return PvnodeAuthError(detail or "pvnode rejected the API key (HTTP 403)")
@@ -153,7 +168,12 @@ class PvnodeApiClient:
 
                 if response.status >= 400:
                     detail = await self._error_detail(response)
-                    raise self._error_for(response.status, detail, limits)
+                    raise self._error_for(
+                        response.status,
+                        detail,
+                        limits,
+                        response.headers.get("LocationLimit-Reset"),
+                    )
 
                 return await response.json(content_type=None), limits
         except asyncio.TimeoutError as err:
@@ -177,12 +197,17 @@ class PvnodeApiClient:
         return str(body)[:200]
 
     @staticmethod
-    def _error_for(status: int, detail: str, limits: RequestLimit) -> PvnodeError:
+    def _error_for(
+        status: int,
+        detail: str,
+        limits: RequestLimit,
+        location_reset: str | None = None,
+    ) -> PvnodeError:
         """Turn an HTTP status plus body into the matching exception."""
         if status == 401:
             return PvnodeAuthError(detail or "pvnode rejected the API key (HTTP 401)")
         if status == 403:
-            return _classify_403(detail)
+            return _classify_403(detail, location_reset)
         if status == 404:
             return PvnodeNotFoundError(detail or "Site not found")
         if status == 429:

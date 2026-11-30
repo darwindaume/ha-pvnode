@@ -43,7 +43,11 @@
   "issues": {
     "quota_exhausted": {
       "title": "pvnode-Abrufkontingent aufgebraucht",
-      "description": "Das monatliche Abrufkontingent deines pvnode-Kontos ist aufgebraucht, die Prognose für {site} kann deshalb nicht mehr aktualisiert werden. Das Kontingent wird am {reset} zurückgesetzt. Ein Upgrade deines Plans erhöht es sofort."
+      "description": "Das Abrufkontingent dieses Abrechnungszeitraums deines pvnode-Kontos ist aufgebraucht, die Prognose für {site} kann deshalb nicht mehr aktualisiert werden. Das Kontingent wird am {reset} zurückgesetzt. Ein Upgrade deines Plans erhöht es sofort."
+    },
+    "location_limit": {
+      "title": "pvnode-Koordinaten-Limit erreicht",
+      "description": "Alle Koordinaten deines pvnode-Plans sind in diesem Abrechnungszeitraum belegt, und {site} liegt an Koordinaten, die noch nicht abgefragt wurden. Die Prognose kann deshalb nicht aktualisiert werden. Neue Koordinaten sind ab {reset} wieder möglich. Dein API-Key ist in Ordnung, du musst nichts neu eingeben. Um andere Koordinaten abzufragen, ändere stattdessen die Koordinaten deiner bestehenden Site in pvnode oder upgrade deinen Plan."
     }
   },
   "device": {

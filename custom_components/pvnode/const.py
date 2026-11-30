@@ -46,6 +46,7 @@ LOCAL_REFRESH_INTERVAL: Final = timedelta(minutes=5)
 STORAGE_VERSION: Final = 1
 
 ISSUE_QUOTA_EXHAUSTED: Final = "quota_exhausted"
+ISSUE_LOCATION_LIMIT: Final = "location_limit"
 
 # Forecasts are computed on a 15-minute grid; each timestamp marks the end of its slot
 SLOT_MINUTES: Final = 15

@@ -43,7 +43,11 @@
   "issues": {
     "quota_exhausted": {
       "title": "pvnode request quota exhausted",
-      "description": "The monthly request quota for your pvnode account is used up, so the forecast for {site} can no longer be refreshed. The quota resets at {reset}. Upgrading your plan raises it immediately."
+      "description": "The request quota of this billing period for your pvnode account is used up, so the forecast for {site} can no longer be refreshed. The quota resets at {reset}. Upgrading your plan raises it immediately."
+    },
+    "location_limit": {
+      "title": "pvnode location limit reached",
+      "description": "All locations of your pvnode plan are in use this billing period, and {site} is at a location that has not been queried yet, so its forecast cannot be refreshed. New locations are possible again from {reset}. Your API key is fine, nothing needs to be re-entered. To query a different location, change the location of your existing site in pvnode instead, or upgrade your plan."
     }
   },
   "device": {

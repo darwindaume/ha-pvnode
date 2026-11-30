@@ -12,12 +12,16 @@ from homeassistant.util import dt as dt_util
 
 from custom_components.pvnode.api import (
     ForecastResult,
+    PvnodeApiClient,
+    PvnodeAuthError,
+    PvnodeLocationLimit,
     PvnodeQuotaExceeded,
     PvnodeVariabilityUnavailable,
     RequestLimit,
 )
 from custom_components.pvnode.const import (
     DOMAIN,
+    ISSUE_LOCATION_LIMIT,
     ISSUE_QUOTA_EXHAUSTED,
     MAX_UPDATE_INTERVAL,
     MIN_UPDATE_INTERVAL,
@@ -213,6 +217,41 @@ async def test_the_repair_issue_clears_after_a_good_refresh(
     mock_api.async_get_forecast = AsyncMock(side_effect=PvnodeQuotaExceeded("empty"))
     await coordinator.async_refresh()
     assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
+
+    mock_api.async_get_forecast = AsyncMock(return_value=_result(load_forecast()))
+    await coordinator.async_refresh()
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
+
+
+def test_location_limit_403_is_not_an_auth_error() -> None:
+    """The location limit is a 403 too, but the key is fine: it must not trigger reauth.
+
+    Recognised by the `LocationLimit-Reset` header, whatever the text says.
+    """
+    err = PvnodeApiClient._error_for(403, "any wording", RequestLimit(), "2026-12-21T11:02:30Z")
+    assert isinstance(err, PvnodeLocationLimit)
+    assert err.reset == "2026-12-21T11:02:30Z"
+    assert isinstance(
+        PvnodeApiClient._error_for(403, "", RequestLimit()), PvnodeAuthError
+    )
+
+
+async def test_location_limit_raises_a_repair_issue_not_reauth(
+    hass: HomeAssistant, mock_api, config_entry
+) -> None:
+    """Temporary like the quota: a repair issue with the reset date, cleared by a good refresh."""
+    await setup_integration(hass, config_entry)
+    coordinator = config_entry.runtime_data
+    issue_id = f"{ISSUE_LOCATION_LIMIT}_{config_entry.entry_id}"
+
+    mock_api.async_get_forecast = AsyncMock(
+        side_effect=PvnodeLocationLimit("limit", reset="2026-12-21T11:02:30Z")
+    )
+    await coordinator.async_refresh()
+
+    assert coordinator.last_update_success is False
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id)
+    assert not any(config_entry.async_get_active_flows(hass, {"reauth"}))
 
     mock_api.async_get_forecast = AsyncMock(return_value=_result(load_forecast()))
     await coordinator.async_refresh()

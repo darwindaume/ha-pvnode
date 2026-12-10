@@ -293,6 +293,8 @@ WEATHER_SENSORS: tuple[PvnodeSensorDescription, ...] = (
         suggested_display_precision=0,
         entity_registry_enabled_default=False,
         value=lambda d: value_now(d.values, "ghi"),
+        series_key="ghi",
+        series_name="ghi",
         requires_irradiance=True,
     ),
     PvnodeSensorDescription(
@@ -304,6 +306,8 @@ WEATHER_SENSORS: tuple[PvnodeSensorDescription, ...] = (
         suggested_display_precision=0,
         entity_registry_enabled_default=False,
         value=lambda d: value_now(d.values, "dhi"),
+        series_key="dhi",
+        series_name="dhi",
         requires_irradiance=True,
     ),
     PvnodeSensorDescription(
@@ -315,6 +319,8 @@ WEATHER_SENSORS: tuple[PvnodeSensorDescription, ...] = (
         suggested_display_precision=0,
         entity_registry_enabled_default=False,
         value=lambda d: value_now(d.values, "bni"),
+        series_key="bni",
+        series_name="bni",
         requires_irradiance=True,
     ),
 )

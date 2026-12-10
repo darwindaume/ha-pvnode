@@ -95,6 +95,26 @@ The forecast then appears as a curve above actual production. It is fetched live
 page load and not historised — looking back, you always see the current forecast, not the
 one from back then.
 
+### One forecast per roof surface
+
+If each roof surface is metered on its own (one production sensor per MPPT or string),
+each can get its own forecast. The Energy Dashboard picks forecasts by integration entry,
+so a roof surface is added as an entry of its own:
+
+1. **Settings → Devices & Services → Add Integration → pvnode**
+2. Choose **Add a roof surface of a site as its own forecast** and pick the surface.
+3. In the Energy Dashboard, select that entry as the forecast of the matching solar panel.
+
+A roof-surface entry needs the site entry to be set up and reads its curve from it: it
+makes no requests and counts nothing against your quota. It is matched by pvnode's string
+id, so renumbering after removing a surface on the portal does not mix up the curves. If
+the site entry is removed or disabled, its roof surfaces show "retrying setup" until the
+site is set up again, and then recover on their own.
+
+**Use either the site or its roof surfaces as forecasts, not both.** The dashboard (and
+tools such as evcc that read the dashboard's forecast) add up every selected entry, so the
+same production would be counted twice.
+
 ## Charts
 
 Home Assistant ships no built-in card for forecast curves. The usual route is the

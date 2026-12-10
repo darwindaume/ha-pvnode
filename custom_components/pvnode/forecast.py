@@ -214,6 +214,22 @@ def peak(
     return best
 
 
+def solar_forecast_wh(
+    series: dict[datetime, dict[str, Any]], key: str = "pv_power"
+) -> dict[str, float]:
+    """Energy per slot in Wh, in the shape of Home Assistant's solar forecast contract.
+
+    Shared by the site and the roof-surface entries, so both hand the Energy dashboard
+    the same arithmetic.
+    """
+    wh_hours: dict[str, float] = {}
+    for ts, row in series.items():
+        if (power := _number(row.get(key))) is None:
+            continue
+        wh_hours[ts.isoformat()] = power * SLOT_HOURS
+    return wh_hours
+
+
 def series_entries(
     series: dict[datetime, dict[str, Any]], key: str, name: str
 ) -> list[dict[str, Any]]:

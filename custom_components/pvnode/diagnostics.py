@@ -8,9 +8,11 @@ from homeassistant.components.diagnostics import async_redact_data
 from homeassistant.const import CONF_API_KEY
 from homeassistant.core import HomeAssistant
 
+from .const import CONF_SITE_ID
 from .coordinator import PvnodeConfigEntry
+from .surface import find_site_entry, is_surface_entry, loaded_site_data, surface_series
 
-TO_REDACT = {CONF_API_KEY, "site_id", "latitude", "longitude"}
+TO_REDACT = {CONF_API_KEY, "site_id", "string_id", "latitude", "longitude"}
 
 # The forecast is hundreds of timesteps long; a diagnostics download should be readable.
 _SAMPLE = 3
@@ -20,6 +22,9 @@ async def async_get_config_entry_diagnostics(
     hass: HomeAssistant, entry: PvnodeConfigEntry
 ) -> dict[str, Any]:
     """Return diagnostics for a config entry."""
+    if is_surface_entry(entry):
+        return _surface_diagnostics(hass, entry)
+
     coordinator = entry.runtime_data
     data = coordinator.data
 
@@ -71,3 +76,18 @@ async def async_get_config_entry_diagnostics(
         },
     }
     return diagnostics
+
+
+def _surface_diagnostics(
+    hass: HomeAssistant, entry: PvnodeConfigEntry
+) -> dict[str, Any]:
+    """What a roof-surface entry depends on: its site entry and the string's curve."""
+    site = find_site_entry(hass, entry.data[CONF_SITE_ID])
+    series = surface_series(hass, entry)
+    return {
+        "entry": async_redact_data(dict(entry.data), TO_REDACT),
+        "site_entry_state": site.state.value if site else None,
+        "site_has_forecast": loaded_site_data(site) is not None,
+        "string_found": series is not None,
+        "timesteps": len(series) if series else 0,
+    }

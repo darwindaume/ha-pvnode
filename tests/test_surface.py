@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
+
 from homeassistant.config_entries import (
     SOURCE_USER,
     ConfigEntryDisabler,
@@ -19,6 +21,7 @@ from custom_components.pvnode.const import (
     DOMAIN,
     ENTRY_TYPE_SURFACE,
     SLOT_HOURS,
+    SLOT_MINUTES,
 )
 from custom_components.pvnode.diagnostics import async_get_config_entry_diagnostics
 from custom_components.pvnode.energy import async_get_solar_forecast
@@ -54,7 +57,11 @@ def _expected_wh(string_id: str) -> dict[str, float]:
         for rows in data.strings.values()
         if any(r.get("string_id") == string_id for r in rows.values())
     )
-    return {ts.isoformat(): row["pv_power"] * SLOT_HOURS for ts, row in rows.items()}
+    slot = timedelta(minutes=SLOT_MINUTES)
+    return {
+        (ts - slot).isoformat(): row["pv_power"] * SLOT_HOURS
+        for ts, row in rows.items()
+    }
 
 
 async def _open_surface_step(hass: HomeAssistant):

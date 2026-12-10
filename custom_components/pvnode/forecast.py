@@ -221,12 +221,19 @@ def solar_forecast_wh(
 
     Shared by the site and the roof-surface entries, so both hand the Energy dashboard
     the same arithmetic.
+
+    The contract keys each amount by the *start* of its period: the dashboard floors a
+    key to its hour and adds the amount there, and evcc reads it as the slot start. A
+    pvnode timestamp marks the *end* of its slot, so it is moved back by one slot. Kept
+    as is, the slot ending at 10:00 (09:45-10:00) would be booked in the 10:00-11:00
+    hour, shifting a quarter of every hour one hour late.
     """
+    slot = timedelta(hours=SLOT_HOURS)
     wh_hours: dict[str, float] = {}
     for ts, row in series.items():
         if (power := _number(row.get(key))) is None:
             continue
-        wh_hours[ts.isoformat()] = power * SLOT_HOURS
+        wh_hours[(ts - slot).isoformat()] = power * SLOT_HOURS
     return wh_hours
 
 

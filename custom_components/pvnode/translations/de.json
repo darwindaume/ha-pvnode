@@ -2,6 +2,12 @@
   "config": {
     "step": {
       "user": {
+        "menu_options": {
+          "api_key": "Anlage hinzufügen",
+          "surface": "Dachfläche einer Anlage als eigene Prognose hinzufügen"
+        }
+      },
+      "api_key": {
         "description": "Gib den API-Schlüssel aus deinem pvnode-Konto ein.",
         "data": {
           "api_key": "API-Schlüssel"
@@ -24,6 +30,12 @@
         "data": {
           "api_key": "API-Schlüssel"
         }
+      },
+      "surface": {
+        "description": "Wähle eine Dachfläche einer bereits eingerichteten Anlage. Sie wird ein eigener Eintrag und kann im Energie-Dashboard als „Prognostizierte Produktion“ für die Solarquelle gewählt werden, die diese Fläche misst. Nutze dort entweder die Anlage oder ihre Dachflächen als Prognose, nicht beides, sonst wird dieselbe Erzeugung doppelt gezählt.",
+        "data": {
+          "surface": "Dachfläche"
+        }
       }
     },
     "error": {
@@ -37,7 +49,9 @@
     "abort": {
       "already_configured": "Diese Anlage ist bereits eingerichtet.",
       "reauth_successful": "Der API-Schlüssel wurde aktualisiert.",
-      "reconfigure_successful": "Die Konfiguration wurde aktualisiert."
+      "reconfigure_successful": "Die Konfiguration wurde aktualisiert.",
+      "no_surfaces_available": "Jede Dachfläche der eingerichteten Anlagen hat bereits einen eigenen Eintrag.",
+      "not_supported": "Eine Dachfläche folgt ihrer Anlage. Ändere den API-Schlüssel am Eintrag der Anlage."
     }
   },
   "issues": {
@@ -167,6 +181,11 @@
       "refresh": {
         "name": "Neueste Prognose abrufen"
       }
+    }
+  },
+  "exceptions": {
+    "site_missing": {
+      "message": "Die pvnode-Anlage von {surface} ist nicht eingerichtet. Füge die Anlage wieder hinzu, um ihre Prognose wiederherzustellen."
     }
   }
 }

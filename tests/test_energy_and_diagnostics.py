@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from homeassistant.core import HomeAssistant
 
-from custom_components.pvnode.const import SLOT_HOURS
+from custom_components.pvnode.const import SLOT_HOURS, SLOT_MINUTES
 from custom_components.pvnode.diagnostics import async_get_config_entry_diagnostics
 from custom_components.pvnode.energy import async_get_solar_forecast
 
@@ -26,8 +26,14 @@ async def test_solar_forecast_matches_the_curve(
     assert len(wh_hours) == len(payload["values"])
 
     row = payload["values"][10]
-    key = datetime.fromisoformat(row["timestamp"].replace("Z", "+00:00")).isoformat()
-    assert wh_hours[key] == row["pv_power"] * SLOT_HOURS
+    end = datetime.fromisoformat(row["timestamp"].replace("Z", "+00:00"))
+    # Keyed by the start of the slot: a pvnode timestamp marks its end, the Energy
+    # dashboard and evcc read a key as the start.
+    start = end - timedelta(minutes=SLOT_MINUTES)
+    assert wh_hours[start.isoformat()] == row["pv_power"] * SLOT_HOURS
+    assert end.isoformat() not in wh_hours or wh_hours[end.isoformat()] == (
+        payload["values"][11]["pv_power"] * SLOT_HOURS
+    )
 
 
 async def test_solar_forecast_ignores_a_foreign_entry(hass: HomeAssistant) -> None:

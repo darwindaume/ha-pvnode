@@ -17,6 +17,16 @@ PLATFORMS: Final = [Platform.BUTTON, Platform.SENSOR]
 CONF_SITE_ID: Final = "site_id"
 CONF_TIMEZONE: Final = "timezone"
 
+# Roof-surface entries. Home Assistant's Energy dashboard picks a forecast per config
+# entry, so a site with several roof surfaces can only be split across several solar
+# sources if each surface is an entry of its own. Such an entry owns no coordinator: it
+# reads its curve from the site entry's data. The surface is identified by pvnode's
+# stable string id; the positional index shifts when a surface is removed on the portal.
+CONF_ENTRY_TYPE: Final = "entry_type"
+ENTRY_TYPE_SURFACE: Final = "surface"
+CONF_STRING_ID: Final = "string_id"
+CONF_STRING_INDEX: Final = "string_index"
+
 # Local development override. There is no UI for this on purpose: a server field in the
 # setup dialog is noise for every real user and a support burden when someone edits it by
 # accident. Set PVNODE_BASE_URL in the environment before Home Assistant starts instead.

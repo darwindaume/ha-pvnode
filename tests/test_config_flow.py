@@ -25,6 +25,12 @@ async def _start(hass: HomeAssistant, key: str = "test-key"):
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": SOURCE_USER}
     )
+    # Once a site is set up the flow opens with a menu (site or roof surface).
+    if result["type"] is FlowResultType.MENU:
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"next_step_id": "api_key"}
+        )
+    assert result["step_id"] == "api_key"
     return await hass.config_entries.flow.async_configure(
         result["flow_id"], {CONF_API_KEY: key}
     )

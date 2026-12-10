@@ -6,7 +6,7 @@ import logging
 from typing import Any
 
 import voluptuous as vol
-from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
+from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult
 from homeassistant.const import CONF_API_KEY
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
@@ -24,17 +24,30 @@ from .api import (
     PvnodePlanError,
 )
 from .const import (
+    CONF_ENTRY_TYPE,
     CONF_SITE_ID,
+    CONF_STRING_ID,
+    CONF_STRING_INDEX,
     CONF_TIMEZONE,
     DEFAULT_BASE_URL,
     DOMAIN,
+    ENTRY_TYPE_SURFACE,
 )
+from .surface import (
+    is_surface_entry,
+    loaded_site_data,
+    string_id_of,
+    surface_unique_id,
+)
+
+# Separates the site from the string in the surface picker's option values.
+_SURFACE_SEPARATOR = "|"
 
 _LOGGER = logging.getLogger(__name__)
 
 
 class PvnodeConfigFlow(ConfigFlow, domain=DOMAIN):
-    """Two steps: API key, then pick a site."""
+    """Add a site (API key, then pick a site) or a roof surface of an existing site."""
 
     VERSION = 1
 
@@ -42,6 +55,8 @@ class PvnodeConfigFlow(ConfigFlow, domain=DOMAIN):
         """Set up the transient state carried between steps."""
         self._api_key: str = ""
         self._sites: list[dict[str, Any]] = []
+        # Surface picker option value -> (unique id, entry data, title).
+        self._surfaces: dict[str, tuple[str, dict[str, Any], str]] = {}
 
     async def _async_fetch_sites(self) -> dict[str, str]:
         """Validate the key by listing the account's sites.
@@ -74,6 +89,20 @@ class PvnodeConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Offer a roof surface once a site is set up, otherwise go to the API key.
+
+        A new user only ever sees the API key form: roof surfaces need a loaded site
+        to read their strings from, so the choice only exists once there is one.
+        """
+        if self._loaded_site_entries():
+            return self.async_show_menu(
+                step_id="user", menu_options=["api_key", "surface"]
+            )
+        return await self.async_step_api_key(user_input)
+
+    async def async_step_api_key(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
         """Ask for the API key."""
         errors: dict[str, str] = {}
 
@@ -85,7 +114,7 @@ class PvnodeConfigFlow(ConfigFlow, domain=DOMAIN):
                 return await self.async_step_site()
 
         return self.async_show_form(
-            step_id="user",
+            step_id="api_key",
             data_schema=vol.Schema({vol.Required(CONF_API_KEY): str}),
             errors=errors,
         )
@@ -136,8 +165,85 @@ class PvnodeConfigFlow(ConfigFlow, domain=DOMAIN):
             },
         )
 
+    # -- roof surfaces -----------------------------------------------------
+
+    def _loaded_site_entries(self) -> list[ConfigEntry]:
+        """Site entries whose forecast is available to read strings from."""
+        return [
+            entry
+            for entry in self._async_current_entries(include_ignore=False)
+            if loaded_site_data(entry) is not None
+        ]
+
+    def _surface_choices(self) -> list[SelectOptionDict]:
+        """Every string of every loaded site that has no surface entry yet."""
+        configured = {
+            entry.unique_id
+            for entry in self._async_current_entries(include_ignore=False)
+        }
+        self._surfaces = {}
+        options: list[SelectOptionDict] = []
+        for site_entry in self._loaded_site_entries():
+            data = loaded_site_data(site_entry)
+            if data is None:
+                continue
+            site_id = site_entry.data[CONF_SITE_ID]
+            for index in data.string_indexes:
+                string_id = string_id_of(data.strings[index])
+                key = string_id if string_id is not None else f"index{index}"
+                unique_id = surface_unique_id(site_id, key)
+                if unique_id in configured:
+                    continue
+                title = _surface_title(
+                    site_entry.title, data.string_names.get(index), index
+                )
+                value = _SURFACE_SEPARATOR.join((site_id, key))
+                self._surfaces[value] = (
+                    unique_id,
+                    {
+                        CONF_ENTRY_TYPE: ENTRY_TYPE_SURFACE,
+                        CONF_SITE_ID: site_id,
+                        CONF_STRING_ID: string_id,
+                        CONF_STRING_INDEX: index,
+                    },
+                    title,
+                )
+                options.append(SelectOptionDict(value=value, label=title))
+        return options
+
+    async def async_step_surface(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Pick one roof surface of a set-up site to get its own forecast entry."""
+        if user_input is not None and user_input.get("surface") in self._surfaces:
+            unique_id, data, title = self._surfaces[user_input["surface"]]
+            await self.async_set_unique_id(unique_id)
+            self._abort_if_unique_id_configured()
+            return self.async_create_entry(title=title, data=data)
+
+        options = self._surface_choices()
+        if not options:
+            return self.async_abort(reason="no_surfaces_available")
+
+        return self.async_show_form(
+            step_id="surface",
+            data_schema=vol.Schema(
+                {
+                    vol.Required("surface"): SelectSelector(
+                        SelectSelectorConfig(
+                            options=options, mode=SelectSelectorMode.DROPDOWN
+                        )
+                    )
+                }
+            ),
+        )
+
+    # -- reauth / reconfigure ----------------------------------------------
+
     async def async_step_reauth(self, entry_data: dict[str, Any]) -> ConfigFlowResult:
         """Start reauth after the key was rejected."""
+        if is_surface_entry(self._get_reauth_entry()):
+            return self.async_abort(reason="not_supported")
         return await self.async_step_reauth_confirm()
 
     async def async_step_reauth_confirm(
@@ -178,6 +284,10 @@ class PvnodeConfigFlow(ConfigFlow, domain=DOMAIN):
         """
         errors: dict[str, str] = {}
         entry = self._get_reconfigure_entry()
+        # Home Assistant offers "Reconfigure" on every entry of the integration. A
+        # roof surface has no key of its own: it follows its site.
+        if is_surface_entry(entry):
+            return self.async_abort(reason="not_supported")
         site_id = entry.data[CONF_SITE_ID]
 
         if user_input is not None:
@@ -209,3 +319,22 @@ class PvnodeConfigFlow(ConfigFlow, domain=DOMAIN):
             errors=errors,
             description_placeholders={"site": entry.title},
         )
+
+
+def _surface_title(
+    site_title: str, placeholders: dict[str, str] | None, index: int
+) -> str:
+    """Entry title of a roof surface, matching the name of its device under the site.
+
+    The Energy dashboard lists forecast entries by title alone, so the site has to be in
+    it. The title is fixed at creation; renaming it in Home Assistant is always possible.
+    """
+    if not placeholders:
+        return f"{site_title} · Array {index + 1}"
+    title = (
+        f"{site_title} · {placeholders['direction']} {placeholders['slope']}° · "
+        f"{placeholders['power']} kWp"
+    )
+    if position := placeholders.get("position"):
+        title += f" #{position}"
+    return title

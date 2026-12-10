@@ -2,6 +2,12 @@
   "config": {
     "step": {
       "user": {
+        "menu_options": {
+          "api_key": "Add a site",
+          "surface": "Add a roof surface of a site as its own forecast"
+        }
+      },
+      "api_key": {
         "description": "Enter the API key from your pvnode account.",
         "data": {
           "api_key": "API key"
@@ -24,6 +30,12 @@
         "data": {
           "api_key": "API key"
         }
+      },
+      "surface": {
+        "description": "Pick one roof surface of a site that is already set up. It becomes its own entry, so it can be chosen as \"Forecast production\" for the solar source that meters this surface on the Energy dashboard. Use either the site or its roof surfaces as forecasts there, not both, or the same production is counted twice.",
+        "data": {
+          "surface": "Roof surface"
+        }
       }
     },
     "error": {
@@ -37,7 +49,9 @@
     "abort": {
       "already_configured": "This site is already set up.",
       "reauth_successful": "The API key was updated.",
-      "reconfigure_successful": "The configuration was updated."
+      "reconfigure_successful": "The configuration was updated.",
+      "no_surfaces_available": "Every roof surface of the set-up sites already has its own entry.",
+      "not_supported": "A roof surface follows its site. Change the API key on the site entry instead."
     }
   },
   "issues": {
@@ -167,6 +181,11 @@
       "refresh": {
         "name": "Fetch latest forecast"
       }
+    }
+  },
+  "exceptions": {
+    "site_missing": {
+      "message": "The pvnode site of {surface} is not set up. Add the site again to restore its forecast."
     }
   }
 }

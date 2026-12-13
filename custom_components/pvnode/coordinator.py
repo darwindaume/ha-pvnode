@@ -92,6 +92,9 @@ class PvnodeDataUpdateCoordinator(DataUpdateCoordinator[PvnodeData]):
         self._string_names: dict[int, dict[str, str]] = {}
         self._string_names_for: set[int] = set()
         self.known_string_indexes: set[int] = set()
+        # Set in `async_setup_entry` once the site device is registered; string devices
+        # link to it by this id.
+        self.site_device_id: str | None = None
         self._new_string_listeners: list[Callable[[set[int]], None]] = []
 
         super().__init__(
@@ -118,7 +121,7 @@ class PvnodeDataUpdateCoordinator(DataUpdateCoordinator[PvnodeData]):
     def add_new_string_listener(
         self, listener: Callable[[set[int]], None]
     ) -> CALLBACK_TYPE:
-        """Register a callback for roof surfaces that appear after setup."""
+        """Register a callback for strings that appear after setup."""
         self._new_string_listeners.append(listener)
 
         def _remove() -> None:
@@ -293,7 +296,7 @@ class PvnodeDataUpdateCoordinator(DataUpdateCoordinator[PvnodeData]):
         return result
 
     async def _async_refresh_string_names(self, indexes: set[int]) -> None:
-        """Fetch string geometry when the set of roof surfaces changed.
+        """Fetch string geometry when the set of strings changed.
 
         `GET /v2/sites/{id}` is open on every plan and not counted against the forecast
         quota, so this is cheap — but it is still only worth doing when it can change
@@ -374,7 +377,7 @@ class PvnodeDataUpdateCoordinator(DataUpdateCoordinator[PvnodeData]):
 
     @callback
     def _async_remove_stale_strings(self, valid: set[int]) -> None:
-        """Drop devices for roof surfaces pvnode no longer reports.
+        """Drop devices for strings pvnode no longer reports.
 
         Happens when a string is deleted on the portal, or when a downgrade pushes it
         past the plan's `strings_per_site` cap.

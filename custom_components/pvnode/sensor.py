@@ -63,7 +63,7 @@ class PvnodeSensorDescription(SensorEntityDescription):
 
 @dataclass(frozen=True, kw_only=True)
 class PvnodeStringSensorDescription(SensorEntityDescription):
-    """A per-roof-surface sensor, derived from that string's own series."""
+    """A per-string sensor, derived from that string's own series."""
 
     value: Callable[[dict[datetime, dict[str, Any]], PvnodeData], StateType | datetime]
     series_key: str | None = None
@@ -385,7 +385,7 @@ DIAGNOSTIC_SENSORS: tuple[PvnodeSensorDescription, ...] = (
 )
 
 
-# Per roof surface. Day totals are derived here rather than read from `daily[]`,
+# Per string. Day totals are derived here rather than read from `daily[]`,
 # which pvnode only reports site-wide.
 STRING_SENSORS: tuple[PvnodeStringSensorDescription, ...] = (
     PvnodeStringSensorDescription(
@@ -512,7 +512,7 @@ async def async_setup_entry(
 
     @callback
     def _add_strings(indexes: set[int]) -> None:
-        """Create the entities for roof surfaces not seen before."""
+        """Create the entities for strings not seen before."""
         new: list[PvnodeStringSensor] = []
         for index in sorted(indexes - known_strings):
             known_strings.add(index)
@@ -691,7 +691,7 @@ class PvnodeDailyEnergySensor(PvnodeSiteEntity, SensorEntity):
 
 
 class PvnodeStringSensor(PvnodeStringEntity, SensorEntity):
-    """A sensor for one roof surface, described by a `PvnodeStringSensorDescription`."""
+    """A sensor for one string, described by a `PvnodeStringSensorDescription`."""
 
     entity_description: PvnodeStringSensorDescription
     _unrecorded_attributes = frozenset({"forecast"})

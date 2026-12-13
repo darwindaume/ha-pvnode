@@ -10,7 +10,12 @@ from homeassistant.core import HomeAssistant
 
 from .const import CONF_SITE_ID
 from .coordinator import PvnodeConfigEntry
-from .surface import find_site_entry, is_surface_entry, loaded_site_data, surface_series
+from .string_entries import (
+    find_site_entry,
+    is_string_entry,
+    loaded_site_data,
+    string_entry_series,
+)
 
 TO_REDACT = {CONF_API_KEY, "site_id", "string_id", "latitude", "longitude"}
 
@@ -22,8 +27,8 @@ async def async_get_config_entry_diagnostics(
     hass: HomeAssistant, entry: PvnodeConfigEntry
 ) -> dict[str, Any]:
     """Return diagnostics for a config entry."""
-    if is_surface_entry(entry):
-        return _surface_diagnostics(hass, entry)
+    if is_string_entry(entry):
+        return _string_diagnostics(hass, entry)
 
     coordinator = entry.runtime_data
     data = coordinator.data
@@ -78,12 +83,12 @@ async def async_get_config_entry_diagnostics(
     return diagnostics
 
 
-def _surface_diagnostics(
+def _string_diagnostics(
     hass: HomeAssistant, entry: PvnodeConfigEntry
 ) -> dict[str, Any]:
-    """What a roof-surface entry depends on: its site entry and the string's curve."""
+    """What a string entry depends on: its site entry and the string's curve."""
     site = find_site_entry(hass, entry.data[CONF_SITE_ID])
-    series = surface_series(hass, entry)
+    series = string_entry_series(hass, entry)
     return {
         "entry": async_redact_data(dict(entry.data), TO_REDACT),
         "site_entry_state": site.state.value if site else None,

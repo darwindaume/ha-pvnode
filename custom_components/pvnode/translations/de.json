@@ -2,15 +2,13 @@
   "config": {
     "step": {
       "user": {
-        "menu_options": {
-          "api_key": "Anlage hinzufügen",
-          "surface": "Dachfläche einer Anlage als eigene Prognose hinzufügen"
-        }
-      },
-      "api_key": {
         "description": "Gib den API-Schlüssel aus deinem pvnode-Konto ein.",
         "data": {
-          "api_key": "API-Schlüssel"
+          "api_key": "API-Schlüssel",
+          "per_string_forecast": "Eigene Prognose je Solarfläche"
+        },
+        "data_description": {
+          "per_string_forecast": "Nur nötig, wenn jede Solarfläche im Energie-Dashboard einen eigenen Erzeugungszähler hat. Legt automatisch einen zusätzlichen Eintrag pro Solarfläche an (nicht bei Anlagen mit nur einer Fläche) und hält sie aktuell. Wähle dort entweder die Anlage oder ihre Solarflächen als Prognose, nicht beides, sonst wird die Erzeugung doppelt gezählt."
         }
       },
       "site": {
@@ -30,12 +28,6 @@
         "data": {
           "api_key": "API-Schlüssel"
         }
-      },
-      "surface": {
-        "description": "Wähle eine Dachfläche einer bereits eingerichteten Anlage. Sie wird ein eigener Eintrag und kann im Energie-Dashboard als „Prognostizierte Produktion“ für die Solarquelle gewählt werden, die diese Fläche misst. Nutze dort entweder die Anlage oder ihre Dachflächen als Prognose, nicht beides, sonst wird dieselbe Erzeugung doppelt gezählt.",
-        "data": {
-          "surface": "Dachfläche"
-        }
       }
     },
     "error": {
@@ -50,8 +42,20 @@
       "already_configured": "Diese Anlage ist bereits eingerichtet.",
       "reauth_successful": "Der API-Schlüssel wurde aktualisiert.",
       "reconfigure_successful": "Die Konfiguration wurde aktualisiert.",
-      "no_surfaces_available": "Jede Dachfläche der eingerichteten Anlagen hat bereits einen eigenen Eintrag.",
-      "not_supported": "Eine Dachfläche folgt ihrer Anlage. Ändere den API-Schlüssel am Eintrag der Anlage."
+      "not_supported": "Eine Solarfläche folgt ihrer Anlage. Ändere den API-Schlüssel am Eintrag der Anlage."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "description": "Eigene Prognosen im Energie-Dashboard für jede Solarfläche dieser Anlage.",
+        "data": {
+          "per_string_forecast": "Eigene Prognose je Solarfläche"
+        },
+        "data_description": {
+          "per_string_forecast": "Nur nötig, wenn jede Solarfläche im Energie-Dashboard einen eigenen Erzeugungszähler hat. Legt automatisch einen zusätzlichen Eintrag pro Solarfläche an (nicht bei Anlagen mit nur einer Fläche) und hält sie aktuell. Wähle dort entweder die Anlage oder ihre Solarflächen als Prognose, nicht beides, sonst wird die Erzeugung doppelt gezählt."
+        }
+      }
     }
   },
   "issues": {
@@ -72,7 +76,7 @@
       "name": "{site} · {direction} {slope}° · {power} kWp #{position}"
     },
     "string_device_fallback": {
-      "name": "{site} · Dachfläche {index}"
+      "name": "{site} · Solarfläche {index}"
     }
   },
   "entity": {
@@ -185,7 +189,7 @@
   },
   "exceptions": {
     "site_missing": {
-      "message": "Die pvnode-Anlage von {surface} ist nicht eingerichtet. Füge die Anlage wieder hinzu, um ihre Prognose wiederherzustellen."
+      "message": "Die pvnode-Anlage von {string} ist nicht eingerichtet oder deaktiviert. Die Prognose kommt zurück, sobald die Anlage wieder eingerichtet ist."
     }
   }
 }

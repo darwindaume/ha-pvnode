@@ -17,13 +17,17 @@ PLATFORMS: Final = [Platform.BUTTON, Platform.SENSOR]
 CONF_SITE_ID: Final = "site_id"
 CONF_TIMEZONE: Final = "timezone"
 
-# Roof-surface entries. Home Assistant's Energy dashboard picks a forecast per config
-# entry, so a site with several roof surfaces can only be split across several solar
-# sources if each surface is an entry of its own. Such an entry owns no coordinator: it
-# reads its curve from the site entry's data. The surface is identified by pvnode's
-# stable string id; the positional index shifts when a surface is removed on the portal.
+# Site option: create one string entry per string of the site. Home Assistant's Energy
+# dashboard picks a forecast per config entry, so a site whose strings are metered
+# separately can only split its forecast across solar sources if each string is an
+# entry of its own. Those entries are created and removed by the site entry, never by
+# the user. They own no coordinator and read their curve from the site entry's data.
+CONF_PER_STRING_FORECAST: Final = "per_string_forecast"
+
+# String entries. A string is identified by pvnode's stable string id; the positional
+# index shifts when a string is removed on the portal.
 CONF_ENTRY_TYPE: Final = "entry_type"
-ENTRY_TYPE_SURFACE: Final = "surface"
+ENTRY_TYPE_STRING: Final = "string"
 CONF_STRING_ID: Final = "string_id"
 CONF_STRING_INDEX: Final = "string_index"
 

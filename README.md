@@ -20,6 +20,10 @@ Go to Settings → Devices & Services → Add Integration → "pvnode".
 2. **Settings → Devices & Services → Add Integration → pvnode**.
 3. Enter the key, pick your site from the list. Done.
 
+The only option is **Separate forecast per string**, for Energy Dashboard setups that meter
+each string on its own (see [One forecast per string](#one-forecast-per-string)). Leave it
+off otherwise.
+
 There is nothing else to configure. Forecast horizon and refresh cadence follow from your
 pvnode plan and are steered by the API itself — the integration asks exactly when a new
 computation is available, and survives a restart without a single extra request.
@@ -42,7 +46,7 @@ then, so a genuine recomputation happens.
 
 ## Sensors
 
-Each site becomes a device, each roof surface its own sub-device.
+Each site becomes a device, each string its own sub-device.
 
 ### Site
 
@@ -66,12 +70,12 @@ humidity, precipitation, snow water equivalent, and global, diffuse and beam irr
 
 **Only on a suitable plan:** power and energy forecast as a `(min)`/`(max)` pair.
 
-### Roof surface
+### String
 
 Power forecast now, energy forecast today and tomorrow, plus tilted irradiance before and
 after shading (disabled).
 
-Daily energy per roof surface is **derived** — pvnode reports daily totals for the site as
+Daily energy per string is **derived** — pvnode reports daily totals for the site as
 a whole only. For accounting, the site-level value is the authoritative one.
 
 ### Diagnostics
@@ -95,25 +99,27 @@ The forecast then appears as a curve above actual production. It is fetched live
 page load and not historised — looking back, you always see the current forecast, not the
 one from back then.
 
-### One forecast per roof surface
+### One forecast per string
 
-If each roof surface is metered on its own (one production sensor per MPPT or string),
-each can get its own forecast. The Energy Dashboard picks forecasts by integration entry,
-so a roof surface is added as an entry of its own:
+If each string is metered on its own (one production sensor per MPPT or string), each can
+get its own forecast. The Energy Dashboard picks forecasts by integration entry, so pvnode
+can create one extra entry per string for this:
 
-1. **Settings → Devices & Services → Add Integration → pvnode**
-2. Choose **Add a roof surface of a site as its own forecast** and pick the surface.
-3. In the Energy Dashboard, select that entry as the forecast of the matching solar panel.
+1. Tick **Separate forecast per string** when adding the integration, or later under
+   **Settings → Devices & Services → pvnode → Configure** on the site entry.
+2. In the Energy Dashboard, select each string's entry as the forecast of the matching
+   solar panel.
 
-A roof-surface entry needs the site entry to be set up and reads its curve from it: it
-makes no requests and counts nothing against your quota. It is matched by pvnode's string
-id, so renumbering after removing a surface on the portal does not mix up the curves. If
-the site entry is removed or disabled, its roof surfaces show "retrying setup" until the
-site is set up again, and then recover on their own.
+The string entries are created and removed automatically: strings added on the portal
+later get their entry, removed strings lose theirs, and unticking the option removes them
+all. Sites with a single string get none, since that string's curve is the site curve.
+String entries make no requests and count nothing against your quota; they read their
+curve from the site entry. They are matched by pvnode's string id, so renumbering after
+removing a string on the portal does not mix up the curves.
 
-**Use either the site or its roof surfaces as forecasts, not both.** The dashboard (and
-tools such as evcc that read the dashboard's forecast) add up every selected entry, so the
-same production would be counted twice.
+**Use either the site or its strings as forecasts, not both.** The dashboard (and tools
+such as evcc that read the dashboard's forecast) add up every selected entry, so the same
+production would be counted twice.
 
 ## Charts
 
@@ -196,8 +202,8 @@ site name, so for "House North" it becomes
 Your actual IDs are under *Developer Tools → States*, filter `pvnode`.
 
 On top of that, pvnode gives you values with no previous equivalent: clearsky power and
-energy as a cloudless reference, weather and irradiance data, separate sensors per roof
-surface and — depending on your plan — the uncertainty band.
+energy as a cloudless reference, weather and irradiance data, separate sensors per
+string and — depending on your plan — the uncertainty band.
 
 The forecast source in the Energy Dashboard has to be selected once more: it hangs off the
 config entry, not the entities.
@@ -229,5 +235,5 @@ then you are testing something other than what runs.
 
 Based on [`patricknitsch/ha-pvnode`](https://github.com/patricknitsch/ha-pvnode) by
 Patrick Nitsch (MIT). Adopted from it, among other things: the device and entity
-structure, the cleanup of roof surfaces that disappear, and the test setup. The licence
+structure, the cleanup of strings that disappear, and the test setup. The licence
 and the original copyright notice are retained.

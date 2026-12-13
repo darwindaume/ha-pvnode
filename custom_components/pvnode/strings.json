@@ -2,15 +2,13 @@
   "config": {
     "step": {
       "user": {
-        "menu_options": {
-          "api_key": "Add a site",
-          "surface": "Add a roof surface of a site as its own forecast"
-        }
-      },
-      "api_key": {
         "description": "Enter the API key from your pvnode account.",
         "data": {
-          "api_key": "API key"
+          "api_key": "API key",
+          "per_string_forecast": "Separate forecast per string"
+        },
+        "data_description": {
+          "per_string_forecast": "Only needed if each string has its own production meter in the Energy dashboard. Creates one extra entry per string automatically (not for sites with a single string) and keeps them in sync. Pick either the site or its strings as forecast there, not both, or the production is counted twice."
         }
       },
       "site": {
@@ -30,12 +28,6 @@
         "data": {
           "api_key": "API key"
         }
-      },
-      "surface": {
-        "description": "Pick one roof surface of a site that is already set up. It becomes its own entry, so it can be chosen as \"Forecast production\" for the solar source that meters this surface on the Energy dashboard. Use either the site or its roof surfaces as forecasts there, not both, or the same production is counted twice.",
-        "data": {
-          "surface": "Roof surface"
-        }
       }
     },
     "error": {
@@ -50,8 +42,20 @@
       "already_configured": "This site is already set up.",
       "reauth_successful": "The API key was updated.",
       "reconfigure_successful": "The configuration was updated.",
-      "no_surfaces_available": "Every roof surface of the set-up sites already has its own entry.",
-      "not_supported": "A roof surface follows its site. Change the API key on the site entry instead."
+      "not_supported": "A string entry follows its site. Change the API key on the site entry instead."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "description": "Separate Energy dashboard forecasts for each string of this site.",
+        "data": {
+          "per_string_forecast": "Separate forecast per string"
+        },
+        "data_description": {
+          "per_string_forecast": "Only needed if each string has its own production meter in the Energy dashboard. Creates one extra entry per string automatically (not for sites with a single string) and keeps them in sync. Pick either the site or its strings as forecast there, not both, or the production is counted twice."
+        }
+      }
     }
   },
   "issues": {
@@ -72,7 +76,7 @@
       "name": "{site} · {direction} {slope}° · {power} kWp #{position}"
     },
     "string_device_fallback": {
-      "name": "{site} · Array {index}"
+      "name": "{site} · String {index}"
     }
   },
   "entity": {
@@ -185,7 +189,7 @@
   },
   "exceptions": {
     "site_missing": {
-      "message": "The pvnode site of {surface} is not set up. Add the site again to restore its forecast."
+      "message": "The pvnode site of {string} is not set up or is disabled. Its forecast returns once the site is set up again."
     }
   }
 }

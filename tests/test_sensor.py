@@ -7,6 +7,7 @@ from unittest.mock import AsyncMock
 from zoneinfo import ZoneInfo
 
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
@@ -147,6 +148,25 @@ async def test_one_device_per_roof_surface(
         assert _entity_id(hass, config_entry.entry_id, f"string{index}_power_now"), (
             f"string {index} has no power sensor"
         )
+
+
+async def test_string_devices_hang_under_the_site_device(
+    hass: HomeAssistant, mock_api, config_entry
+) -> None:
+    """Each string device links to the site device, so HA shows them nested."""
+    await setup_integration(hass, config_entry)
+
+    registry = dr.async_get(hass)
+    site = registry.async_get_device(identifiers={(DOMAIN, config_entry.entry_id)})
+    strings = [
+        device
+        for device in dr.async_entries_for_config_entry(
+            registry, config_entry.entry_id
+        )
+        if device.id != site.id
+    ]
+    assert len(strings) == 2
+    assert all(device.via_device_id == site.id for device in strings)
 
 
 async def test_band_sensors_only_exist_with_the_entitlement(

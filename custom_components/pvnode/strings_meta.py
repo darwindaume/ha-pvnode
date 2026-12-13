@@ -1,7 +1,7 @@
-"""Naming for per-string (roof surface) devices.
+"""Naming for per-string devices.
 
 pvnode's `PVString` carries no name — only geometry. A device called "String 2" tells
-the user nothing, so the name is derived from what does distinguish one surface from
+the user nothing, so the name is derived from what does distinguish one string from
 another: where it points, how steep it is, and how big it is.
 """
 
@@ -48,10 +48,10 @@ def build_string_names(
     The index is the position in the site's `strings` array, which is exactly what the
     forecast reports as `string_index`.
 
-    Two surfaces can share bearing, tilt and size — a split array on one roof face is
+    Two strings can share bearing, tilt and size — a split array on one roof face is
     the obvious case. Those would otherwise produce the same device name and Home
     Assistant would disambiguate them with a `_2` entity id suffix, which tells the user
-    nothing. Only the surfaces that actually clash get a positional marker.
+    nothing. Only the strings that actually clash get a positional marker.
     """
     names: dict[int, dict[str, str]] = {}
     for index, string in enumerate(site.get("strings") or []):
@@ -73,7 +73,7 @@ def build_string_names(
 
 
 def string_model(placeholders: dict[str, str] | None) -> str:
-    """Device `model` line for a roof surface — the geometry in full."""
+    """Device `model` line for a string — the geometry in full."""
     if not placeholders:
         return "pvnode API v2 (String)"
     return (

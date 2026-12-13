@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from typing import Any
 
-from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
@@ -23,7 +22,7 @@ def site_device_fields(entry: PvnodeConfigEntry) -> dict[str, Any]:
     """Describe the site device.
 
     Shared by the site entities' `DeviceInfo` and the explicit registration in
-    `async_setup_entry`, which must exist before any roof surface links to it.
+    `async_setup_entry`, which must exist before any string device links to it.
     """
     return {
         "entry_type": DeviceEntryType.SERVICE,
@@ -57,7 +56,7 @@ class PvnodeSiteEntity(CoordinatorEntity[PvnodeDataUpdateCoordinator]):
 
 
 class PvnodeStringEntity(CoordinatorEntity[PvnodeDataUpdateCoordinator]):
-    """Base class for entities on a per-string (roof surface) device."""
+    """Base class for entities on a per-string device."""
 
     _attr_has_entity_name = True
 
@@ -68,16 +67,16 @@ class PvnodeStringEntity(CoordinatorEntity[PvnodeDataUpdateCoordinator]):
         string_index: int,
         key: str,
     ) -> None:
-        """Attach the entity to the device of one roof surface."""
+        """Attach the entity to the device of one string."""
         super().__init__(coordinator)
         self._entry = entry
         self._string_index = string_index
         self._attr_unique_id = f"{entry.entry_id}_string{string_index}_{key}"
 
-        # `PVString` has no name field, so the device is named after what tells two roof
-        # surfaces apart: bearing, tilt and size. The site title is part of the name
+        # `PVString` has no name field, so the device is named after what tells two
+        # strings apart: bearing, tilt and size. The site title is part of the name
         # because Home Assistant does not prefix a `via_device` child with its parent —
-        # without it, two sites would both produce a "Dachfläche 1". Surfaces identical
+        # without it, two sites would both produce a "Solarfläche 1". Strings identical
         # in all three get a positional marker, decided in `build_string_names` where
         # every string of the site is visible at once.
         names = coordinator.data.string_names if coordinator.data else {}
@@ -104,12 +103,11 @@ class PvnodeStringEntity(CoordinatorEntity[PvnodeDataUpdateCoordinator]):
         }
         if not _HAS_VIA_DEVICE_ID:
             device_fields["via_device"] = (DOMAIN, entry.entry_id)
-        elif site := dr.async_get(coordinator.hass).async_get_device(
-            identifiers={(DOMAIN, entry.entry_id)}
-        ):
+        elif coordinator.site_device_id:
             # The site device is registered in `async_setup_entry`, before any platform
-            # is forwarded, so it is always found here.
-            device_fields["via_device_id"] = site.id
+            # is forwarded, so its id is always known here. Kept from that registration
+            # rather than looked up: `async_get_device` is deprecated as well.
+            device_fields["via_device_id"] = coordinator.site_device_id
         self._attr_device_info = DeviceInfo(**device_fields)
 
     @property

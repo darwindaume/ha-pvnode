@@ -219,7 +219,7 @@ def solar_forecast_wh(
 ) -> dict[str, float]:
     """Energy per slot in Wh, in the shape of Home Assistant's solar forecast contract.
 
-    Shared by the site and the roof-surface entries, so both hand the Energy dashboard
+    Shared by the site and the string entries, so both hand the Energy dashboard
     the same arithmetic.
 
     The contract keys each amount by the *start* of its period: the dashboard floors a

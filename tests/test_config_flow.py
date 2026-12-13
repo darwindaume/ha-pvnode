@@ -15,7 +15,12 @@ from custom_components.pvnode.api import (
     PvnodeConnectionError,
     PvnodePlanError,
 )
-from custom_components.pvnode.const import CONF_SITE_ID, CONF_TIMEZONE, DOMAIN
+from custom_components.pvnode.const import (
+    CONF_PER_STRING_FORECAST,
+    CONF_SITE_ID,
+    CONF_TIMEZONE,
+    DOMAIN,
+)
 
 from .conftest import SITE, SITE_ID, setup_integration
 
@@ -25,12 +30,6 @@ async def _start(hass: HomeAssistant, key: str = "test-key"):
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": SOURCE_USER}
     )
-    # Once a site is set up the flow opens with a menu (site or roof surface).
-    if result["type"] is FlowResultType.MENU:
-        result = await hass.config_entries.flow.async_configure(
-            result["flow_id"], {"next_step_id": "api_key"}
-        )
-    assert result["step_id"] == "api_key"
     return await hass.config_entries.flow.async_configure(
         result["flow_id"], {CONF_API_KEY: key}
     )
@@ -46,6 +45,24 @@ async def test_single_site_skips_the_picker(hass: HomeAssistant, mock_api) -> No
     # The site's timezone has to be stored: timestamps arrive in UTC, so it is the
     # only way to resolve which day is "today".
     assert result["data"][CONF_TIMEZONE] == "Europe/Berlin"
+
+
+async def test_per_string_forecast_is_off_unless_ticked(
+    hass: HomeAssistant, mock_api
+) -> None:
+    """The checkbox on the API key form lands in the options, defaulting to off."""
+    result = await _start(hass)
+    assert result["options"] == {CONF_PER_STRING_FORECAST: False}
+
+    await hass.config_entries.async_remove(result["result"].entry_id)
+    result = await hass.config_entries.flow.async_init(
+        DOMAIN, context={"source": SOURCE_USER}
+    )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {CONF_API_KEY: "test-key", CONF_PER_STRING_FORECAST: True}
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert result["options"] == {CONF_PER_STRING_FORECAST: True}
 
 
 async def test_multiple_sites_show_the_picker(hass: HomeAssistant, mock_api) -> None:

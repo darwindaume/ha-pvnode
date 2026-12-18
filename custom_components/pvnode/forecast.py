@@ -89,6 +89,16 @@ class PvnodeData:
         return "irradiance" in self.available
 
     @property
+    def supports_weather(self) -> bool:
+        """True when the plan includes the weather group.
+
+        Read from `available` like irradiance: a group the plan lacks may still come
+        back, zeroed. Only the weather entity is gated on it; the weather sensors predate
+        it and keep their behaviour.
+        """
+        return "weather" in self.available
+
+    @property
     def tz(self) -> tzinfo:
         """The site's timezone."""
         return safe_timezone(self.site_timezone)
@@ -172,7 +182,7 @@ def value_at(
     candidates = [ts for ts in series if ts >= when]
     if not candidates:
         return None
-    return _number(series[min(candidates)].get(key))
+    return number(series[min(candidates)].get(key))
 
 
 def value_now(series: dict[datetime, dict[str, Any]], key: str) -> float | None:
@@ -190,7 +200,7 @@ def energy_between(
     total = 0.0
     found = False
     for ts, row in series.items():
-        if start < ts <= end and (power := _number(row.get(key))) is not None:
+        if start < ts <= end and (power := number(row.get(key))) is not None:
             total += power * SLOT_HOURS
             found = True
     return total if found else None
@@ -207,7 +217,7 @@ def peak(
     for ts, row in series.items():
         if not start < ts <= end:
             continue
-        if (value := _number(row.get(key))) is None:
+        if (value := number(row.get(key))) is None:
             continue
         if best is None or value > best[1]:
             best = (ts, value)
@@ -231,7 +241,7 @@ def solar_forecast_wh(
     slot = timedelta(hours=SLOT_HOURS)
     wh_hours: dict[str, float] = {}
     for ts, row in series.items():
-        if (power := _number(row.get(key))) is None:
+        if (power := number(row.get(key))) is None:
             continue
         wh_hours[(ts - slot).isoformat()] = power * SLOT_HOURS
     return wh_hours
@@ -248,11 +258,11 @@ def series_entries(
     return [
         {"datetime": ts.isoformat(), name: value}
         for ts, row in sorted(series.items())
-        if (value := _number(row.get(key))) is not None
+        if (value := number(row.get(key))) is not None
     ]
 
 
-def _number(value: Any) -> float | None:
+def number(value: Any) -> float | None:
     """Coerce an API value to float, or None when it is absent or unusable."""
     if value is None:
         return None

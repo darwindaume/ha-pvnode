@@ -70,6 +70,26 @@ humidity, precipitation, snow water equivalent, and global, diffuse and beam irr
 
 **Only on a suitable plan:** power and energy forecast as a `(min)`/`(max)` pair.
 
+### Weather
+
+Each site can also have a weather entity named after the site (e.g. `weather.my_roof`),
+built from the weather data pvnode sends with every forecast, so it costs no extra
+requests. It is **disabled by default**; enable it in the entity registry like the
+sensors above.
+
+- **Now:** condition, temperature, humidity and wind speed of the current 15-minute period.
+- **Hourly forecast:** temperature, humidity and wind are averaged over the hour,
+  precipitation is summed, and the condition is the most significant weather code of the
+  hour. Clear skies after sunset show as a clear night, judged by the sunrise and sunset
+  at Home Assistant's home location.
+- **Daily forecast:** pvnode's daily minimum and maximum temperature and its dominant
+  weather code between 09:00 and 17:00, plus the day's precipitation when the whole day
+  is covered.
+
+The forecast is only as fresh as the plan's update interval: with one forecast a day, a
+dedicated weather service is usually the better source for the weather card. pvnode does
+not provide cloud cover, wind direction or gusts, air pressure or precipitation probability.
+
 ### String
 
 Power forecast now, energy forecast today and tomorrow, plus tilted irradiance before and

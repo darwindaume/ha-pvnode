@@ -687,6 +687,11 @@ class PvnodeDailyEnergySensor(PvnodeSiteEntity, SensorEntity):
             # True when pvnode had fewer than 96 timesteps for the day, so the total
             # covers less than the full day.
             "partial": day.get("partial", False),
+            # The cloudless reference for the same day, and the min/max band when the
+            # plan includes it (pvnode's `variability`).
+            "energy_clearsky": day.get("pv_energy_kwh_clearsky"),
+            "energy_min": day.get("pv_energy_kwh_min"),
+            "energy_max": day.get("pv_energy_kwh_max"),
         }
 
 

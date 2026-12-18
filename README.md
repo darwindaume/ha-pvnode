@@ -63,7 +63,8 @@ Each site becomes a device, each string its own sub-device.
 | Energy this / next hour | Wh | short-term window |
 | Temperature forecast, weather code | °C, WMO | site-wide |
 
-The number of day sensors follows your plan.
+The number of day sensors follows your plan. Each day sensor also carries the day's
+`energy_clearsky` and, on a plan with the variability band, `energy_min`/`energy_max`.
 
 **Disabled by default**, individually enabled in the entity registry: wind speed, relative
 humidity, precipitation, snow water equivalent, and global, diffuse and beam irradiance.

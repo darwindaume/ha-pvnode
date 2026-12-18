@@ -11,7 +11,7 @@ from homeassistant.const import Platform
 DOMAIN: Final = "pvnode"
 MANUFACTURER: Final = "pvnode"
 
-PLATFORMS: Final = [Platform.BUTTON, Platform.SENSOR]
+PLATFORMS: Final = [Platform.BUTTON, Platform.SENSOR, Platform.WEATHER]
 
 # Config entry data
 CONF_SITE_ID: Final = "site_id"

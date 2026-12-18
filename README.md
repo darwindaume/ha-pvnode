@@ -70,6 +70,10 @@ humidity, precipitation, snow water equivalent, and global, diffuse and beam irr
 
 **Only on a suitable plan:** power and energy forecast as a `(min)`/`(max)` pair.
 
+Snow water equivalent is the snow lying on the ground (in mm of water), not snowfall per
+period, so it keeps long-term statistics like a level and carries its curve in the
+`forecast` attribute.
+
 ### String
 
 Power forecast now, energy forecast today and tomorrow, plus tilted irradiance before and
@@ -126,8 +130,9 @@ production would be counted twice.
 Home Assistant ships no built-in card for forecast curves. The usual route is the
 [ApexCharts card](https://github.com/RomRider/apexcharts-card) from HACS.
 
-Every power sensor carries its full time series in the `forecast` attribute. Each
-`datetime` is the end of the 15-minute period the paired value is the mean over:
+Every sensor with a curve (power, temperature, snow water equivalent) carries its full
+time series in the `forecast` attribute. Each `datetime` is the end of the 15-minute
+period the paired value is the mean over:
 
 ```yaml
 forecast:

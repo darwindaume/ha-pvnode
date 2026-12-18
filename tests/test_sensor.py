@@ -294,3 +294,21 @@ async def test_irradiance_sensors_report_values_with_the_plan(
 
     assert _state(hass, config_entry.entry_id, "ghi").state != "unavailable"
     assert _state(hass, config_entry.entry_id, "string0_gti").state != "unavailable"
+
+
+async def test_irradiance_sensors_publish_their_forecast(
+    hass: HomeAssistant, mock_api, config_entry
+) -> None:
+    """GHI, DHI and BNI carry the whole curve, e.g. to plan for solar gains."""
+    payload = load_forecast()
+    _enable(hass, config_entry, "ghi", "dhi", "bni")
+    await setup_integration(hass, config_entry)
+
+    for key in ("ghi", "dhi", "bni"):
+        forecast = _state(hass, config_entry.entry_id, key).attributes["forecast"]
+        assert len(forecast) == len(payload["values"])
+        peak = max(payload["values"], key=lambda row: row[key])
+        assert {
+            "datetime": peak["timestamp"].replace("Z", "+00:00"),
+            key: peak[key],
+        } in forecast

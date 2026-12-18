@@ -294,3 +294,35 @@ async def test_irradiance_sensors_report_values_with_the_plan(
 
     assert _state(hass, config_entry.entry_id, "ghi").state != "unavailable"
     assert _state(hass, config_entry.entry_id, "string0_gti").state != "unavailable"
+
+
+async def test_day_sensors_carry_clearsky_and_band(
+    hass: HomeAssistant, mock_api, config_entry
+) -> None:
+    """Each day shows its cloudless reference and, with the plan, the min/max band."""
+    payload = with_variability(load_forecast())
+    mock_api.async_get_forecast = AsyncMock(
+        return_value=ForecastResult(payload=payload, request_limit=RequestLimit())
+    )
+    await setup_integration(hass, config_entry)
+
+    tomorrow = _state(hass, config_entry.entry_id, "energy_day1").attributes
+    day = payload["daily"][1]
+    assert tomorrow["energy_clearsky"] == day["pv_energy_kwh_clearsky"]
+    assert tomorrow["energy_min"] == day["pv_energy_kwh_min"]
+    assert tomorrow["energy_max"] == day["pv_energy_kwh_max"]
+
+
+async def test_day_sensors_without_the_band(
+    hass: HomeAssistant, mock_api, config_entry
+) -> None:
+    """Without the plan the band stays empty rather than inventing one."""
+    await setup_integration(hass, config_entry)
+
+    today = _state(hass, config_entry.entry_id, "energy_day0").attributes
+    assert (
+        today["energy_clearsky"]
+        == load_forecast()["daily"][0]["pv_energy_kwh_clearsky"]
+    )
+    assert today["energy_min"] is None
+    assert today["energy_max"] is None

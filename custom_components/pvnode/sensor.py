@@ -280,9 +280,14 @@ WEATHER_SENSORS: tuple[PvnodeSensorDescription, ...] = (
         translation_key="snow_water_equivalent",
         device_class=SensorDeviceClass.PRECIPITATION,
         native_unit_of_measurement=UnitOfPrecipitationDepth.MILLIMETERS,
+        # Snow lying on the ground (as water), not snowfall per period: it rises while
+        # it snows and falls as it melts, so it is a level and gets statistics.
+        state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=1,
         entity_registry_enabled_default=False,
         value=lambda d: value_now(d.values, "snow_water_equivalent"),
+        series_key="snow_water_equivalent",
+        series_name="snow_water_equivalent",
     ),
     PvnodeSensorDescription(
         key="ghi",

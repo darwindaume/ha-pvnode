@@ -294,3 +294,22 @@ async def test_irradiance_sensors_report_values_with_the_plan(
 
     assert _state(hass, config_entry.entry_id, "ghi").state != "unavailable"
     assert _state(hass, config_entry.entry_id, "string0_gti").state != "unavailable"
+
+
+async def test_snow_on_the_ground_has_statistics_and_a_forecast(
+    hass: HomeAssistant, mock_api, config_entry
+) -> None:
+    """Snow water equivalent is a level: long-term statistics plus the whole curve."""
+    payload = load_forecast()
+    payload["values"][-1]["snow_water_equivalent"] = 2.5
+    mock_api.async_get_forecast = AsyncMock(
+        return_value=ForecastResult(payload=payload, request_limit=RequestLimit())
+    )
+    _enable(hass, config_entry, "snow_water_equivalent")
+    await setup_integration(hass, config_entry)
+
+    state = _state(hass, config_entry.entry_id, "snow_water_equivalent")
+    assert state.attributes["state_class"] == "measurement"
+    forecast = state.attributes["forecast"]
+    assert len(forecast) == len(payload["values"])
+    assert forecast[-1]["snow_water_equivalent"] == 2.5

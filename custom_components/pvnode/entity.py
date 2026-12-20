@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import fields, is_dataclass
 from typing import Any
 
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
@@ -14,8 +15,13 @@ from .strings_meta import string_model
 # Home Assistant 2026.8 added `via_device_id` to `DeviceInfo` and deprecated the
 # identifier-based `via_device` (removed in 2027.8). Older releases pass every
 # `DeviceInfo` key straight to `async_get_or_create`, which rejects the new key, so the
-# old form is kept for them.
-_HAS_VIA_DEVICE_ID = "via_device_id" in getattr(DeviceInfo, "__optional_keys__", ())
+# old form is kept for them. Since 2026.11 `DeviceInfo` is a dataclass, and 2026.12
+# deprecated reading the TypedDict's `__optional_keys__` on it (removed in 2027.12).
+_HAS_VIA_DEVICE_ID = "via_device_id" in (
+    {field.name for field in fields(DeviceInfo)}
+    if is_dataclass(DeviceInfo)
+    else DeviceInfo.__optional_keys__
+)
 
 
 def site_device_fields(entry: PvnodeConfigEntry) -> dict[str, Any]:
